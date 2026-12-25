@@ -18,6 +18,10 @@ async function request(path, { body, method } = {}) {
   return result;
 }
 
+export function fetchEnquiries(offset) {
+  return request(`/api/dashboard/enquiries?offset=${offset}`);
+}
+
 export function clearToken() {
   // Retained for existing App callers; the HTTP-only cookie cannot be read by JavaScript.
 }

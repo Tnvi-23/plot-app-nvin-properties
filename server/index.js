@@ -295,6 +295,17 @@ async function handleRequest(req, res) {
         return sendDashboardJson(req, res, 200, { authenticated: false });
       }
 
+      if (req.method === 'GET' && pathname === '/api/dashboard/enquiries') {
+        if (!getDashboardSession(req)) return sendDashboardJson(req, res, 401, { error: 'Dashboard session expired. Sign in again.' });
+        const offset = Number(new URL(req.url, 'http://localhost').searchParams.get('offset'));
+        if (!Number.isSafeInteger(offset) || offset < 0) return sendDashboardJson(req, res, 400, { error: 'Invalid offset.' });
+        try {
+          return sendDashboardJson(req, res, 200, await supabaseAuthService.getDashboardEnquiries(offset));
+        } catch {
+          return sendDashboardJson(req, res, 502, { error: 'Could not load enquiries and profiles.' });
+        }
+      }
+
       if (req.method === 'GET' && pathname === '/api/dashboard/properties') {
         if (!getDashboardSession(req)) return sendDashboardJson(req, res, 401, { error: 'Dashboard session expired. Sign in again.' });
         try {

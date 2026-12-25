@@ -20,6 +20,9 @@ const dashboardNumericPropertyFields = new Set([
   'latitude', 'longitude', 'total_area', 'length', 'width', 'rate_per_sqft', 'rate_per_unit',
   'discount', 'discount_percent', 'total_amount',
 ]);
+const missingDeletedAtColumn = error => /deleted_at/i.test(String(error?.message || ''))
+  && (error?.code === '42703' || error?.code === 'PGRST204' || /schema cache|does not exist|could not find/i.test(String(error?.message || '')));
+const deletedPropertiesMigrationMessage = 'Deleted Properties is not enabled in Supabase yet. Apply database/migrations/20261224_dashboard_recoverable_property_deletion.sql, then restart the backend.';
 
 class SupabaseAuthService {
   constructor() {
@@ -52,9 +55,43 @@ class SupabaseAuthService {
     }
   }
 
+  async getDashboardEnquiries(offset) {
+    this.initClients();
+    const client = this.adminClient;
+    if (!client) throw new Error('Supabase admin client is not configured.');
+    const { data, error, count } = await client.from('enquiries')
+      .select('id,created_by,created_at,title,property_type,preferred_location,preferred_city,locality,pincode,min_area,max_area,area_unit,min_budget,max_budget,facing,road_access,purpose,additional_requirements,contact_name,mobile,email,status', { count: 'exact' })
+      .order('created_at', { ascending: false }).order('id').range(offset, offset + 24);
+    if (error) throw error;
+    if (!data.length) return { enquiries: [], count };
+    const ids = [...new Set(data.map(row => row.created_by))];
+    const profiles = await client.from('profiles').select('id,full_name').in('id', ids);
+    if (profiles.error) throw profiles.error;
+    const names = new Map(profiles.data.map(profile => [profile.id, profile.full_name?.trim()]));
+    return {
+      count,
+      enquiries: data.map(({ created_by, ...row }) => ({
+        ...row, profileName: names.get(created_by) || row.contact_name || 'Unknown user',
+      })),
+    };
+  }
+
   async getDashboardProperties() {
     this.initClients();
     if (!this.adminClient) throw new Error('Supabase admin client is not configured. Set SUPABASE_SERVICE_ROLE_KEY on the backend.');
+    // Expired recoverable deletions are purged whenever the dashboard refreshes.
+    // The soft-delete marker keeps records recoverable for the full 10-day window.
+    const deletionCutoff = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+    const deletionWarnings = [];
+    for (const table of ['properties', 'agricultural_properties']) {
+      const { error } = await this.adminClient.from(table).delete()
+        .not('deleted_at', 'is', null).lt('deleted_at', deletionCutoff);
+      if (error && missingDeletedAtColumn(error)) {
+        deletionWarnings.push(deletedPropertiesMigrationMessage);
+        break;
+      }
+      if (error) throw new Error(`${table}: expired deleted properties could not be purged: ${error.message}`);
+    }
     const read = async (table) => {
       const rows = [];
       const pageSize = 1000;
@@ -79,10 +116,10 @@ class SupabaseAuthService {
         ...(regularResult.status === 'fulfilled' ? regularResult.value : []),
         ...(agricultureResult.status === 'fulfilled' ? agricultureResult.value : []),
       ].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))),
-      errors: [regularResult, agricultureResult]
+      errors: [...deletionWarnings, ...[regularResult, agricultureResult]
         .flatMap((result, index) => result.status === 'rejected'
           ? [index === 0 ? `properties: ${result.reason.message}` : `agricultural_properties: ${result.reason.message}`]
-          : []),
+          : [])],
     };
   }
 
@@ -124,7 +161,7 @@ class SupabaseAuthService {
   async manageDashboardProperty({ id, sourceTable, action, checklist, verifiedBy, rejectionReason, updates }) {
     this.initClients();
     const allowedTables = ['properties', 'agricultural_properties'];
-    const allowedActions = ['verify', 'reject', 'unverify', 'activate', 'sold', 'archive', 'delete', 'edit'];
+    const allowedActions = ['verify', 'reject', 'unverify', 'activate', 'sold', 'archive', 'delete', 'restore', 'edit'];
     const fail = (status, message) => Object.assign(new Error(message), { status });
     if (!this.adminClient) throw fail(503, 'Property management is unavailable: configure SUPABASE_SERVICE_ROLE_KEY on the backend.');
     if (!allowedTables.includes(sourceTable)) throw fail(400, 'Unsupported property table.');
@@ -155,6 +192,21 @@ class SupabaseAuthService {
       throw fail(502, `${sourceTable}: ${readError.message}`);
     }
     if (!existing) throw fail(404, 'Property was not found.');
+
+    if (action === 'restore') {
+      if (!Object.prototype.hasOwnProperty.call(existing, 'deleted_at')) throw fail(409, deletedPropertiesMigrationMessage);
+      if (!existing.deleted_at) throw fail(409, 'This property is not in Deleted Properties.');
+      const deletedAt = new Date(existing.deleted_at).getTime();
+      if (!Number.isFinite(deletedAt) || Date.now() - deletedAt >= 10 * 24 * 60 * 60 * 1000) {
+        throw fail(410, 'The 10-day restore period has ended. This property can no longer be restored.');
+      }
+      const { data, error } = await this.adminClient.from(sourceTable).update({ deleted_at: null })
+        .eq('id', id).eq('deleted_at', existing.deleted_at).select('*').maybeSingle();
+      if (error) throw fail(missingDeletedAtColumn(error) ? 409 : 502, missingDeletedAtColumn(error) ? deletedPropertiesMigrationMessage : `${sourceTable}: ${error.message}`);
+      if (!data) throw fail(409, 'The property changed before it could be restored. Refresh and try again.');
+      return { action, property: { ...data, source_table: sourceTable } };
+    }
+    if (existing.deleted_at) throw fail(409, 'This property is in Deleted Properties. Restore it before making other changes.');
 
     if (action === 'edit') {
       if (!updates || typeof updates !== 'object' || Array.isArray(updates)) throw fail(400, 'Property updates must be provided as an object.');
@@ -231,13 +283,14 @@ class SupabaseAuthService {
     if (action === 'delete') {
       const { data, error } = await this.adminClient
         .from(sourceTable)
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
-        .select('id')
+        .is('deleted_at', null)
+        .select('*')
         .maybeSingle();
-      if (error) throw fail(502, `${sourceTable}: ${error.message}`);
-      if (!data) throw fail(404, 'Property was not deleted because it was not found.');
-      return { action, id, source_table: sourceTable };
+      if (error) throw fail(missingDeletedAtColumn(error) ? 409 : 502, missingDeletedAtColumn(error) ? deletedPropertiesMigrationMessage : `${sourceTable}: ${error.message}`);
+      if (!data) throw fail(409, 'Property was not moved to Deleted Properties. Refresh and try again.');
+      return { action, property: { ...data, source_table: sourceTable }, restore_until: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString() };
     }
 
     const { data, error } = await this.adminClient

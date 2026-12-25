@@ -23,6 +23,8 @@ export function isSold(property) {
 }
 
 export function matchesPropertyCategory(property, category) {
+  if (category === 'deleted') return Boolean(property.deleted_at);
+  if (property.deleted_at) return false;
   if (category === 'all') return true;
   if (['unverified', 'verified', 'rejected'].includes(category)) return verificationStatus(property) === category;
   if (category === 'active') return listingStatus(property) === 'active';
@@ -32,6 +34,7 @@ export function matchesPropertyCategory(property, category) {
 }
 
 export function getManagementActionOptions(property) {
+  if (property.deleted_at) return [{ id: 'restore', supported: true, reason: '' }];
   const isAgriculture = property.source_table === 'agricultural_properties';
   const field = isAgriculture ? 'listing_status' : 'status';
   const hasListingStatus = Object.prototype.hasOwnProperty.call(property, field);
@@ -40,7 +43,7 @@ export function getManagementActionOptions(property) {
   const currentListingStatus = listingStatus(property);
   const missingListingStatusReason = 'This property table has no listing status field.';
   return [
-    { id: 'verify', supported: hasVerificationColumn, reason: hasVerificationColumn ? '' : 'Apply the supplied regular-property verification migration first.' },
+    { id: verified ? 'unverify' : 'verify', supported: hasVerificationColumn, reason: hasVerificationColumn ? '' : 'Apply the supplied regular-property verification migration first.' },
     { id: 'reject', supported: hasVerificationColumn, reason: hasVerificationColumn ? '' : 'Apply the supplied regular-property verification migration first.' },
     { id: 'sold', supported: hasListingStatus && verified, reason: !hasListingStatus ? missingListingStatusReason : !verified ? 'Only verified properties can be marked as Sold Out.' : '' },
     { id: 'archive', supported: hasListingStatus && (isAgriculture || verified), reason: !hasListingStatus ? missingListingStatusReason : !isAgriculture && !verified ? 'Only verified properties can be archived.' : '' },
@@ -51,6 +54,7 @@ export function getManagementActionOptions(property) {
 
 export function getDashboardStatistics(properties) {
   return properties.reduce((stats, property) => {
+    if (property.deleted_at) return stats;
     stats.total += 1;
     if (property.source_table === 'agricultural_properties') stats.agricultural += 1;
     else stats.plots += 1;
