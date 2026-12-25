@@ -261,37 +261,7 @@ const MyPropertiesScreen = ({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* HEADER */}
-        {/* <View style={styles.headerWrapper}>
-          <ScreenHeaderV1
-            title="My Properties"
-            onBack={onBack}
-            subtitle="Manage your listed properties"
-            rightElement={
-              <View style={styles.headerActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Refresh properties"
-                  accessibilityState={{ disabled: loading }}
-                  disabled={loading}
-                  onPress={handleRetry}
-                  style={({ pressed }) => [styles.headerActionButton, pressed && styles.headerActionPressed, loading && styles.refreshButtonDisabled]}
-                >
-                  <RefreshCw size={19} color={colorsV1.primaryColor} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Open profile menu"
-                  onPress={toggleMenu}
-                  style={({ pressed }) => [styles.menuActionButton, pressed && styles.headerActionPressed]}
-                >
-                  <Menu size={24} color={colorsV1.primaryColor} />
-                </Pressable>
-              </View>
-            }
-          />
-        </View> */}
-        <View style={styles.headerWrapper}>
+        <View style={{paddingBottom:17}}>
         <View style={styles.header}>
           {/* Back Button */}
           <Pressable
@@ -301,8 +271,8 @@ const MyPropertiesScreen = ({
             accessibilityLabel="Go back"
           >
             <MaterialCommunityIcons
-              name="arrow-left"
-              size={24}
+              name="keyboard-backspace"
+              size={32}
               color={colorsV1.primaryColor}
             />
           </Pressable>
@@ -322,7 +292,7 @@ const MyPropertiesScreen = ({
           <Pressable
             disabled={loading}
             onPress={handleRetry}
-            style={styles.headerActionButton}
+            style={{borderWidth:0.5 ,borderRadius:8, borderColor:'white' , padding: 8}}
             accessibilityLabel="Refresh properties"
           >
             <RefreshCw
@@ -334,11 +304,11 @@ const MyPropertiesScreen = ({
           {/* Menu Button */}
           <Pressable
             onPress={toggleMenu}
-            style={styles.menuActionButton}
+            style={{borderWidth:0.5 ,borderRadius:8, borderColor:'white' , padding: 8}}
             accessibilityLabel="Open profile menu"
           >
             <Menu
-              size={24}
+              size={19}
               color={colorsV1.primaryColor}
             />
           </Pressable>
@@ -346,14 +316,11 @@ const MyPropertiesScreen = ({
       </View>
 
         <View style={styles.sectionIntro}>
-          <View style={styles.sectionIntroCopy}>
-            <Text style={styles.welcomeTitle}>Your Properties</Text>
-            <Text style={styles.welcomeSubtitle}>Manage, edit, and track your property listings.</Text>
-          </View>
+          
           <ButtonV1
             title="+ Add Property"
             onPress={handleAddProperty}
-            style={styles.addButton}
+            style={styles.addPropButton}
           />
         </View>
 
@@ -714,17 +681,14 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingBottom: 16,
   },
-  headerWrapper: {
-  marginBottom: 1,
-  padding:0
-},
+  
 
 header: {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: 10,
-},
-
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 58,
+    gap: 5,
+  },
 backButton: {
   width: 40,
   height: 40,
@@ -734,12 +698,12 @@ backButton: {
 
 headerText: {
   flex: 1,
-  gap: 3,
+  gap: 0,
 },
 
 headerTitle: {
-  fontSize: 19,
-  fontWeight: "800",
+  fontSize: 20,
+  fontWeight: "600",
   color: "#FFFFFF",
 },
 
@@ -847,15 +811,15 @@ menuActionButton: {
 
   screen: {
     flex: 1,
-    backgroundColor: colorsV1.backgroundColor,
+    backgroundColor: 'black',
   },
 
   scrollContent: {
     width: '100%',
     maxWidth: 1200,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'web' ? 24 : 16,
+    paddingHorizontal: 10,
+    paddingTop: 10,
     paddingBottom: 20,
   },
 
@@ -915,11 +879,16 @@ menuActionButton: {
     minHeight: 44,
     borderRadius: 13,
   },
-
+  addPropButton: {
+  width: "100%",
+  maxWidth: 365,
+  borderRadius: 13,
+  alignSelf: "center",
+},
   summaryRow: {
     flexDirection: 'row',
     gap: 9,
-    marginTop: 16,
+    marginTop: 10,
   },
 
   summaryCard: {

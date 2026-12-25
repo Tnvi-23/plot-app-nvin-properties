@@ -63,12 +63,18 @@ export default function EnquiryListScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header1}>
             <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Go to Home"
-                onBack={goBack}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={goBack}
+              style={styles.backButton}
             >
-                <MaterialCommunityIcons name='keyboard-backspace' size={32} color= {colorsV1.primaryColor}/>
+              <MaterialCommunityIcons
+                name="keyboard-backspace"
+                size={32}
+                color={colorsV1.primaryColor}
+              />
             </Pressable>
+                
             <View >
                 <AppText style={{fontSize:20, fontWeight:500}}>My Enquiries</AppText>
                 <AppText  muted style={{fontSize:14}}>Track your plot requirements.
@@ -76,9 +82,12 @@ export default function EnquiryListScreen({ navigation }) {
             </View>
             <Pressable
               onPress={() => navigation.navigate("CreateEnquiry")}
-              style={{backgroundColor:'#7CFF00' , padding:5, borderRadius:8}}
+              accessibilityRole="button"
+              style={styles.createButton}
             >
-              <AppText style={{color:'black' , fontWeight:500 , padding:0 , paddingRight:2 , paddingLeft: 0 }}>+ Create Enquiry</AppText>
+              <AppText style={styles.createButtonText}>
+                + Create Enquiry
+              </AppText>
             </Pressable>
               </View>
         {loading ? (
@@ -92,7 +101,7 @@ export default function EnquiryListScreen({ navigation }) {
             <View key={item.id} style={styles.card}>
               <AppText variant="title" style={{paddingLeft:4}}>{item.title}</AppText>
               <AppText muted style={{fontSize:15}}>
-                <MaterialCommunityIcons name='map-marker' size={18} color='#7CFF00'/>
+                <MaterialCommunityIcons name='map-marker-outline' size={18} color='#7CFF00'/>
                 {item.preferred_location}
                 {item.preferred_city ? ` · ${item.preferred_city}` : ""}
               </AppText>
@@ -148,7 +157,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: {
     padding:6,
-    gap: 5,
+    paddingTop:12,
+    gap: 2,
     paddingBottom: spacing.xxxl,
   },
   header: {
@@ -158,12 +168,53 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   header1: {
-      flexDirection: "row",
-      alignItems: "center",
-      minHeight: 58,
-      gap: spacing.sm,
-      borderBottomColor: colors.border,
-    },
+  flexDirection: "row",
+  alignItems: "center",
+  minHeight: 65,
+  gap: 8,
+  width: "100%",
+},
+
+backButton: {
+  width: 36,
+  height: 40,
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+},
+
+headerText: {
+  flex: 1,
+  minWidth: 0,
+  gap: 3,
+},
+
+headerTitle: {
+  fontSize: 19,
+  fontWeight: "600",
+},
+
+headerSubtitle: {
+  fontSize: 12,
+},
+
+createButton: {
+  width: 125,
+  minHeight: 42,
+  paddingHorizontal: 6,
+  borderRadius: 9,
+  backgroundColor: "#7CFF00",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+},
+
+createButtonText: {
+  color: "#000000",
+  fontSize: 14,
+  fontWeight: "800",
+  textAlign: "center",
+},
   add: {
     paddingHorizontal: spacing.md,
     minHeight: 44,
@@ -177,11 +228,13 @@ const styles = StyleSheet.create({
     gap: 3,
     padding: 9,
     marginTop:15,
+    margin:8,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: 'white',
   },
+  
   row: { flexDirection: "row", gap: spacing.lg, marginTop: spacing.sm },
   link: { color: colors.primary, fontWeight: "700" },
   delete: { color: colors.error },
