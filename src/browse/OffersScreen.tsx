@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
     paddingBottom: spacing.xxl,
-  },
+  }
   
 });

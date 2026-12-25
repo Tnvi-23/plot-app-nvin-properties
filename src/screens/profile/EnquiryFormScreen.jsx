@@ -102,11 +102,11 @@ export default function EnquiryFormScreen({ navigation, route }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={{flexDirection:'row' , gap:5, paddingBottom:7}}>
+          <View style={{flexDirection:'row' , gap:7, paddingBottom:7}}>
             <Pressable onPress={() => navigation.goBack()}>
               <MaterialCommunityIcons name='keyboard-backspace' size={32} color= {colorsV1.primaryColor}/>
             </Pressable>
-            <View style={{flexDirection:'column'}}>
+            <View style={{flexDirection:'column', }}>
               <AppText variant="title" style={{fontWeight:600}}>
                 {editing ? "Edit Enquiry" : "Create Enquiry"}
               </AppText>
@@ -274,8 +274,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
     padding: 6,
+    paddingTop:15,
     paddingLeft:5,
-    gap: 5,
+    gap: 8,
     paddingBottom: spacing.xxxl,
   },
   back: { color: colors.primary, fontSize: 18 , },

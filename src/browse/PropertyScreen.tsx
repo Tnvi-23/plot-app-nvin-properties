@@ -1097,6 +1097,7 @@ const styles = StyleSheet.create({
   categories: {
     flexDirection: 'row',
     gap: 6,
+    paddingLeft:12
   },
   category: {
     paddingHorizontal: 12,
@@ -1111,13 +1112,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderRadius: 12,
     paddingHorizontal: 0,
-    paddingVertical: 5,
+    paddingVertical: 4,
   },
   header: {
     gap: spacing.xs,
     borderRadius: 0,
     backgroundColor: colors.background,
     borderWidth: 0,
+    paddingLeft:8,
+    paddingRight:10
   },
   locationRow: {
     flexDirection: 'row',
