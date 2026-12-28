@@ -1,487 +1,508 @@
-import { memo } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+
+import { memo, useEffect, useState } from "react";
+import { Pressable, StyleSheet, View, Text } from "react-native";
+import {
+  ArrowRight,
+  Compass,
+  Heart,
+  HeartIcon,
+  MapPin,
+  Route,
+  Ruler,
+  Info,
+} from "lucide-react-native";
 
 import { AppText } from "@/src/browse/components/ui";
-import { colors, spacing } from "@/src/browse/theme";
 import type { Plot } from "@/src/browse/features/map/types";
-import { getDisplayPropertyStatus } from "../../../../services/propertyStatus";
+import { colors, radius, spacing } from "@/src/browse/theme";
+import { formatINR, formatRatePerSqft } from "../utils/formatters";
 
 import {
-  formatCompactIndianCurrency,
-  formatPriceInLakhsCrores,
-} from "../../../../utils/priceFormatter";
-import { formatPlotArea, formatRatePerSqft } from "../utils/formatters";
+  isFavouriteProperty,
+  toggleFavouriteProperty,
+} from "@/src/services/favouritePropertyStore";
 
-type PlotWithDimensions = Plot & {
-  width?: number | null;
-  length?: number | null;
-};
+import { Alert } from "@/src/components/modals/themedAlert";
 
-type PlotCardProps = {
-  plot: PlotWithDimensions;
-  onPress: () => void;
-  onPressDetails?: () => void;
-  mapVariant?: boolean;
-  maxCardHeight?: number;
-};
-
-type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
-
-function Feature({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <View style={styles.feature}>
-      <MaterialCommunityIcons name={icon} size={14} color={colors.muted} />
-      <AppText style={styles.featureText} numberOfLines={1}>
-        {label}
-      </AppText>
-    </View>
-  );
+interface PlotCardProps {
+  plot: Plot;
+  onPress: (id: string) => void;
+  onSavedChange?: (saved: boolean) => void;
 }
 
-function displayPrice(value: number): string {
-  return formatPriceInLakhsCrores(value);
-}
+type ExtendedPlot = Plot & {
+  total_area?: number;
+  rate_per_sqft?: number;
+  total_amount?: number;
+  discount?: boolean;
+};
 
 export const PlotCard = memo(function PlotCard({
   plot,
   onPress,
-  onPressDetails,
-  mapVariant = false,
-  maxCardHeight,
+  onSavedChange,
 }: PlotCardProps) {
-  const basePrice = plot.areaSqft * plot.ratePerSqft;
-  const agriculture = plot.propertyType === "agriculturalLand";
-  const storedArea = plot as PlotWithDimensions & {
-    total_area?: number;
-    area_unit?: string;
-    rate_per_unit?: number;
-  };
-  const agricultureRecord = plot as PlotWithDimensions & {
-    title?: string;
-    discount_percent?: number | string | null;
-    total_amount?: number | string | null;
-  };
-  const areaLabel =
-    agriculture && storedArea.total_area != null
-      ? `${storedArea.total_area.toLocaleString("en-IN")} ${storedArea.area_unit || "acre"}`
-      : formatPlotArea(plot.areaSqft);
-  const rateLabel =
-    agriculture && storedArea.rate_per_unit != null
-      ? `${formatCompactIndianCurrency(storedArea.rate_per_unit)} / ${storedArea.area_unit || "acre"}`
-      : formatRatePerSqft(plot.ratePerSqft);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const finalPrice = plot.finalAmount ?? basePrice;
+  const property = plot as ExtendedPlot;
 
+  // Pricing
+  const areaSqft = Number(
+    property.total_area ?? plot.areaSqft
+  );
+
+  const ratePerSqft = Number(
+    property.rate_per_sqft ?? plot.ratePerSqft
+  );
+
+  // Original price before discount
+  const originalPrice = areaSqft * ratePerSqft;
+
+  // Final selling price
+  const price = Number(
+    property.total_amount ??
+    plot.finalAmount ??
+    originalPrice
+  );
+
+  const priceLabel = formatINR(price);
+
+  // Discount calculation
   const hasDiscount =
-    Number.isFinite(basePrice) &&
-    Number.isFinite(finalPrice) &&
-    basePrice > 0 &&
-    finalPrice >= 0 &&
-    finalPrice < basePrice;
+    property.discount === true &&
+    Number.isFinite(originalPrice) &&
+    Number.isFinite(price) &&
+    originalPrice > 0 &&
+    price >= 0 &&
+    originalPrice > price;
 
-  const savings = hasDiscount ? basePrice - finalPrice : 0;
-
-  const discountPercent = hasDiscount
-    ? Math.round((savings / basePrice) * 100)
+  const discountPercentage = hasDiscount
+    ? Math.round(
+        ((originalPrice - price) / originalPrice) * 100
+      )
     : 0;
 
-  const dimensions =
-    plot.width != null && plot.length != null
-      ? `${plot.width} × ${plot.length} ft`
-      : null;
+  // Favourite
+  useEffect(() => {
+    let active = true;
 
-  const road = plot.facing_details || plot.road_details || plot.roadWidths?.[0];
-  const roadDisplay = road != null && mapVariant && !/\bft\b/i.test(String(road))
-    ? `${road} ft`
-    : road;
+    void isFavouriteProperty(plot)
+      .then((value) => {
+        if (active) setSaved(value);
+      })
+      .catch(() => {});
 
-  const location = plot.locality || plot.address || "Location not provided";
+    return () => {
+      active = false;
+    };
+  }, [plot]);
+
+  const performToggleSaved = async () => {
+    if (saving) return;
+
+    setSaving(true);
+
+    try {
+      const next = await toggleFavouriteProperty(plot);
+      setSaved(next);
+      onSavedChange?.(next);
+    } catch (error) {
+      Alert.alert(
+        "Unable to update saved properties",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleSaved = () => {
+    if (saving) return;
+
+    if (!saved) {
+      void performToggleSaved();
+      return;
+    }
+
+    Alert.alert(
+      "Are you sure?",
+      "Are you sure you want to unsave this property?",
+      [
+        { text: "No", style: "cancel" },
+        {
+          text: "Yes",
+          onPress: () => void performToggleSaved(),
+        },
+      ]
+    );
+  };
+
+  // Area
+  const area =
+    Number.isFinite(areaSqft) && areaSqft > 0
+      ? `${areaSqft.toLocaleString("en-IN")} sqft`
+      : "Area unavailable";
+
+  // Address
+  const address =
+    [plot.address, plot.town].filter(Boolean).join(", ") ||
+    "Address unavailable";
+
+  // Facing
+  const facing = plot.facing?.length
+    ? plot.facing
+        .map((value) => value.split(":")[0].trim())
+        .filter(Boolean)
+        .join(", ")
+    : "Not provided";
+
+  // Road details
+  const roadDetails =
+    plot.facing
+      ?.map((value) => value.split(":").slice(1).join(":").trim())
+      .filter(Boolean) || [];
+
+  const roadValues = plot.facing_details?.trim()
+    ? [plot.facing_details.trim()]
+    : plot.roadWidths?.length
+      ? plot.roadWidths
+      : roadDetails;
+
+  const roads = roadValues.length
+    ? roadValues
+        .map((value) =>
+          /\bft\b/i.test(value) ? value : `${value} ft`
+        )
+        .join(", ")
+    : "Not provided";
+
+  // Feature chips
+  const chips = [
+    ...(facing !== "Not provided"
+      ? facing.split(",").map((value) => ({
+          label: `${value.trim()} Facing`,
+          icon: "compass" as const,
+        }))
+      : []),
+
+    ...(roads !== "Not provided"
+      ? [
+          {
+            label: `${roads} Road`,
+            icon: "road" as const,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`View property details, ${areaLabel}, ${agriculture ? formatCompactIndianCurrency(agricultureRecord.total_amount) : displayPrice(finalPrice)}`}
-      onPress={onPress}
-      style={[
-        styles.card,
-        maxCardHeight != null ? { maxHeight: maxCardHeight } : undefined,
-      ]}
-    >
-      {plot.photoUri && (
-        <Image
-          source={{ uri: plot.photoUri }}
-          style={styles.image}
-          accessibilityLabel="Property image"
-        />
-      )}
-      {/* Top drag indicator */}
+    <View style={styles.card}>
 
-      {/* Main two-column layout */}
-      {agriculture ? (
-        <View style={styles.infoRow}>
-          <View style={styles.sizeColumn}>
-            <AppText style={styles.verification}>
-              {displayStatusText(plot)}
-            </AppText>
-            <AppText
-              style={styles.dimensions}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {agricultureRecord.title || "Agricultural property"}
-            </AppText>
-            <AppText style={styles.area} numberOfLines={1} adjustsFontSizeToFit>
-              {areaLabel}
-            </AppText>
-          </View>
-          <View style={styles.priceColumn}>
-            <AppText style={styles.rate} numberOfLines={1} adjustsFontSizeToFit>
-              {rateLabel}
-            </AppText>
-            <View style={styles.discountBadge}>
-              <MaterialCommunityIcons
-                name="tag-outline"
-                size={12}
-                color="#101010"
-              />
-              <AppText style={styles.discountText}>
-                {agricultureRecord.discount_percent != null
-                  ? `${agricultureRecord.discount_percent}% OFF`
-                  : "DISCOUNT N/A"}
-              </AppText>
-            </View>
-            <AppText style={styles.finalLabel}>FINAL TOTAL AMOUNT</AppText>
-            <AppText
-              style={styles.finalPrice}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {agricultureRecord.total_amount != null
-                ? formatCompactIndianCurrency(agricultureRecord.total_amount)
-                : "Price unavailable"}
-            </AppText>
-          </View>
+      {/* Favourite */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          saved
+            ? "Remove property from saved properties"
+            : "Save property"
+        }
+        onPress={toggleSaved}
+        disabled={saving}
+        style={styles.bookmarkButton}
+        hitSlop={8}
+      >
+        {saved ? (
+          <HeartIcon
+            size={21}
+            color={colors.primary}
+            fill={colors.primary}
+          />
+        ) : (
+          <Heart size={21} color={colors.primary} />
+        )}
+      </Pressable>
+
+      {/* Dimensions and Area */}
+      <View style={styles.headerRow}>
+        <Text style={styles.dimensions} numberOfLines={1}>
+          {plot.length}
+          <Text style={styles.styledText}>ft</Text>
+          {" × "}
+          {plot.width}
+          <Text style={styles.styledText}>ft</Text>
+        </Text>
+
+        <View style={styles.areaChip}>
+          <Ruler size={13} color="#FFB02E" />
+          <Text style={styles.areaText}>{area}</Text>
         </View>
-      ) : (
-        <View style={styles.infoRow}>
-          {/* LEFT: PLOT SIZE */}
-          <View style={styles.sizeColumn}>
-            {/* Location */}
-            <View style={styles.location}>
-              <MaterialCommunityIcons
-                name="map-marker-outline"
-                size={16}
-                color={colors.muted}
-              />
+      </View>
 
-              <AppText style={styles.locationText} numberOfLines={1}>
-                {mapVariant ? `Address: ${location}` : location}
-              </AppText>
-            </View>
+      {/* Address */}
+      <View style={styles.detailRow}>
+        <MapPin size={15} color={colors.primary} />
 
-            <AppText
-              style={styles.dimensions}
-              numberOfLines={1}
-              adjustsFontSizeToFit
+        <AppText style={styles.detailText} numberOfLines={2}>
+          Address: {address}
+        </AppText>
+      </View>
+
+      
+      {/* Feature Chips */}
+      {chips.length > 0 && (
+        <View style={styles.chipsContainer}>
+          {chips.map((chip, index) => (
+            <View
+              key={`${chip.label}-${index}`}
+              style={styles.featureChip}
             >
-              {mapVariant && dimensions
-                ? dimensions.replace(' × ', ' ft × ').replace(' ft ft', ' ft')
-                : dimensions ?? "Not specified"}
-
-              <AppText
-                style={styles.area}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {" "}
-                ( {areaLabel} )
-              </AppText>
-            </AppText>
-
-            <View style={styles.features}>
-              {plot.primaryFacing && (
-                <Feature
-                  icon="compass-outline"
-                  label={mapVariant
-                    ? `${plot.primaryFacing} Facing`
-                    : `${plot.primaryFacing} facing`}
-                />
+              {chip.icon === "compass" && (
+                <Compass size={12} color="#9CFF35" />
               )}
 
-              {road != null && (
-                <Feature
-                  icon="road-variant"
-                  label={mapVariant ? `Road Size: ${roadDisplay}` : `${road} road`}
-                />
+              {chip.icon === "road" && (
+                <Route size={12} color="#9CFF35" />
               )}
+
+              <Text style={styles.featureChipText}>
+                {chip.label}
+              </Text>
             </View>
-          </View>
+          ))}
+        </View>
+      )}
 
-          {/* RIGHT: PRICE */}
-          <View style={styles.priceColumn}>
-            <AppText style={styles.rate} numberOfLines={1} adjustsFontSizeToFit>
-              {rateLabel}
-            </AppText>
+      {/* Price and View Details */}
+      <View style={styles.bottomRow}>
+        <View style={styles.priceBlock}>
+
+          <View style={styles.discountPriceRow}>
+            <Text style={styles.price}>
+              {priceLabel}
+            </Text>
 
             {hasDiscount && (
               <>
-                <AppText style={styles.original}>
-                  {displayPrice(basePrice)}
-                </AppText>
+                <Text style={styles.originalPrice}>
+                  {formatINR(originalPrice)}
+                </Text>
 
                 <View style={styles.discountBadge}>
-                  <MaterialCommunityIcons
-                    name="tag-outline"
-                    size={12}
-                    color="#101010"
-                  />
-
-                  <AppText style={styles.discountText}>
-                    {discountPercent}% OFF
-                  </AppText>
+                  <Text style={styles.discountText}>
+                    {discountPercentage}% OFF
+                  </Text>
                 </View>
               </>
             )}
-
-            <AppText style={styles.finalLabel}>ASKING PRICE</AppText>
-
-            <AppText
-              style={styles.finalPrice}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {displayPrice(finalPrice)}
-            </AppText>
-
-            {hasDiscount && (
-              <AppText style={styles.savings}>
-                Save {displayPrice(savings)}
-              </AppText>
-            )}
           </View>
+
+          <Text style={styles.rate}>
+            {formatRatePerSqft(ratePerSqft)}
+          </Text>
+
         </View>
-      )}
 
-      {/* Bottom action */}
-      <View style={styles.divider} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="View property details"
+          onPress={() => onPress(plot.id)}
+          style={styles.viewButton}
+        >
+          <Info size={15} color="#000000" />
 
-      <Pressable
-        disabled={!onPressDetails}
-        onPress={onPressDetails}
-        style={styles.footer}
-        accessibilityRole={onPressDetails ? "button" : undefined}
-        accessibilityLabel={onPressDetails ? "View Property Details" : undefined}
-      >
-        <AppText style={styles.footerText}>
-          {onPressDetails
-            ? "VIEW PROPERTY DETAILS"
-            : agriculture
-              ? "VIEW SHETI DETAILS"
-              : "VIEW PLOT DETAILS"}
-        </AppText>
+          <AppText style={styles.viewButtonText}>
+            View Details
+          </AppText>
 
-        <MaterialCommunityIcons
-          name="arrow-top-right"
-          size={18}
-          color={colors.primary}
-        />
-      </Pressable>
-    </Pressable>
+          <ArrowRight size={14} color="#000000" />
+        </Pressable>
+      </View>
+
+    </View>
   );
 });
 
-function displayStatusText(plot: Plot) {
-  const displayStatus = getDisplayPropertyStatus({
-    source_table:
-      plot.propertyType === "agriculturalLand"
-        ? "agricultural_properties"
-        : "properties",
-    verification_status: plot.verificationStatus,
-    listing_status: plot.listing_status,
-    status: plot.status,
-  });
-  return displayStatus.replaceAll("_", " ").toUpperCase();
-}
-
 const styles = StyleSheet.create({
+
   card: {
-    marginHorizontal: spacing.xl,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 16,
-    backgroundColor: colors.background,
-    overflow: "hidden",
-  },
-  image: {
-    width: "100%",
-    height: 96,
-    borderRadius: 12,
-    marginBottom: 8,
     backgroundColor: colors.surface,
-  },
-  verification: {
-    color: colors.primary,
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.5,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: "#555555",
+    padding: spacing.md,
+    gap: spacing.sm,
+    position: "relative",
   },
 
-  location: {
+  // Favourite
+  bookmarkButton: {
+    position: "absolute",
+    top: spacing.sm,
+    right: spacing.sm,
+    zIndex: 2,
+    padding: spacing.xs,
+  },
+
+  // Dimensions
+  headerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-  },
-
-  locationText: {
-    color: colors.muted,
-    fontSize: 10,
-    lineHeight: 13,
-    flexShrink: 1,
-  },
-
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 8,
-    marginTop: 0,
-  },
-
-  sizeColumn: {
-    flex: 1.2,
-    minWidth: 0,
-    alignItems: "flex-start",
-    gap: 3,
-  },
-
-  priceColumn: {
-    flex: 0.8,
-    minWidth: 0,
-    alignItems: "flex-end",
-    gap: 3,
-  },
-
-  eyebrow: {
-    color: colors.muted,
-    fontSize: 8,
-    lineHeight: 10,
-    fontWeight: "700",
+    paddingRight: 28,
   },
 
   dimensions: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 17,
+    color: "#FFFFFF",
+    fontSize: 21,
     fontWeight: "800",
+    flexShrink: 0,
   },
 
-  area: {
-    color: colors.yellow,
+  styledText: {
+    color: "#FFB02E",
+    fontStyle: "italic",
+    fontWeight: "900",
     fontSize: 11,
-    lineHeight: 15,
+  },
+
+  // Area chip
+  areaChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255, 165, 0, 0.12)",
+    borderColor: "rgba(255, 165, 0, 0.30)",
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+
+  areaText: {
+    color: "#FFB02E",
+    fontSize: 11,
     fontWeight: "700",
   },
 
-  features: {
-    alignItems: "flex-start",
-    gap: 3,
-    marginTop: 0,
-  },
-
-  feature: {
+  // Property details
+  detailRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    backgroundColor: "#242424",
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    maxWidth: "100%",
+    gap: 6,
   },
 
-  featureText: {
-    fontSize: 9,
-    lineHeight: 12,
+  detailText: {
     color: colors.text,
     flexShrink: 1,
+    fontSize: 12,
+    lineHeight: 18,
   },
 
-  rate: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: "700",
-    textAlign: "right",
-  },
-
-  original: {
+  separator: {
     color: colors.muted,
-    fontSize: 10,
-    lineHeight: 13,
-    textDecorationLine: "line-through",
+    fontSize: 12,
+    marginHorizontal: 2,
   },
 
-  discountBadge: {
+  // Feature chips
+  chipsContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 2,
+    marginBottom: 3,
+  },
+
+  featureChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    backgroundColor: colors.primary,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
+    gap: 5,
+    backgroundColor: "rgba(156, 255, 53, 0.10)",
+    borderColor: "rgba(156, 255, 53, 0.35)",
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
 
-  discountText: {
-    color: "#101010",
-    fontSize: 8,
-    lineHeight: 11,
-    fontWeight: "800",
-  },
-
-  finalLabel: {
-    color: colors.muted,
-    fontSize: 8,
-    lineHeight: 10,
-    fontWeight: "700",
-    marginTop: 0,
-  },
-
-  finalPrice: {
-    color: colors.primary,
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: "800",
-    textAlign: "right",
-  },
-
-  savings: {
-    color: colors.primary,
-    fontSize: 9,
-    lineHeight: 12,
+  featureChipText: {
+    color: "#E8F8D9",
+    fontSize: 10,
     fontWeight: "600",
   },
 
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginTop: 7,
-    marginBottom: 6,
+  // Pricing
+  bottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+    marginTop: 3,
   },
 
-  footer: {
+  priceBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  discountPriceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 7,
+  },
+
+  price: {
+    color: "#9CFF00",
+    fontWeight: "900",
+    fontSize: 17,
+  },
+
+  originalPrice: {
+    color: "#929292",
+    fontSize: 10,
+    textDecorationLine: "line-through",
+    fontWeight: "500",
+  },
+
+  discountBadge: {
+    backgroundColor: "#E84D55",
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 7,
+  },
+
+  discountText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+
+  rate: {
+    color: "#A0A0A0",
+    fontSize: 11,
+    marginTop: 3,
+  },
+
+  // View Details button
+  viewButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
-    paddingVertical: 1,
+    gap: 5,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: 9,
+    backgroundColor: "#9CFF00",
   },
 
-  footerText: {
-    color: colors.primary,
-    fontSize: 9,
-    lineHeight: 13,
+  viewButtonText: {
+    color: "#000000",
     fontWeight: "800",
-    letterSpacing: 0.3,
+    fontSize: 12,
   },
+
 });

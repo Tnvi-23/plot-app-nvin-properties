@@ -15,7 +15,7 @@ import SearchBarV1 from "../../components/SearchBarV1";
 import { PropertyListCard } from "../../browse/features/plots/components/PropertyList";
 import { propertyToPlot } from "../../browse/features/plots/propertyAdapter";
 import { AppText } from "../../browse/components/ui";
-import { SkeletonPropertyList } from "../../browse/components/ui/SkeletonPropertyCard";
+import { SkeletonPropertyList } from "../../browse/features/plots/components/SkeletonPropertyCard";
 import {
   applyPropertyChange,
   getProperties,

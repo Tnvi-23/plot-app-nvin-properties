@@ -10,7 +10,7 @@ import { getDisplayPropertyStatus } from '../services/propertyStatus';
 import { isFavouriteProperty, toggleFavouriteProperty } from '../services/favouritePropertyStore';
 import { supabase } from '../lib/supabase';
 import { AppText } from './components/ui';
-import { SkeletonPropertyList } from './components/ui/SkeletonPropertyCard';
+import { SkeletonPropertyList } from './features/plots/components/SkeletonPropertyCard';
 import { colors, radius, spacing } from './theme';
 import { formatCompactIndianCurrency, formatPriceInLakhsCrores, formatRatePerSqft } from '../utils/priceFormatter';
 import { isNetworkError } from '../utils/networkUtils';
