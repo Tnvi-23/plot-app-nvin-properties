@@ -1,3 +1,4 @@
+
 // @ts-nocheck
 import React from 'react';
 import {
@@ -39,11 +40,24 @@ const PropertyCardV1 = ({
   const price = formatPrice(property.total_amount);
   const type = property.property_type || property.type || 'Property';
 
-  // Use the actual title column if your table has one.
   const title =
     property.title ||
     property.property_title ||
     'Property';
+
+  // Get the actual property status using the existing status utility.
+  const displayStatus = getDisplayPropertyStatus(property);
+
+  // Only unverified properties can be edited.
+  const normalizedStatus = String(displayStatus || '')
+    .trim()
+    .toLowerCase();
+
+  const isVerified =
+    normalizedStatus === 'verified' ||
+    normalizedStatus === 'approved';
+
+  const canEdit = Boolean(onEdit) && !isVerified;
 
   return (
     <Pressable
@@ -54,14 +68,23 @@ const PropertyCardV1 = ({
       ]}
     >
       <GlassCardV1 style={styles.card}>
-        {property.images?.[0] && <Image source={{ uri: property.images[0] }} style={styles.image} />}
+        {property.images?.[0] && (
+          <Image
+            source={{ uri: property.images[0] }}
+            style={styles.image}
+          />
+        )}
+
         {/* TOP SECTION */}
         <View style={styles.topRow}>
           <View style={styles.titleContainer}>
             <Text style={styles.title} numberOfLines={1}>
               {title}
             </Text>
-            <Text style={styles.type} numberOfLines={1}>{type}</Text>
+
+            <Text style={styles.type} numberOfLines={1}>
+              {type}
+            </Text>
 
             <View style={styles.locationRow}>
               <Text style={styles.locationIcon}>📍</Text>
@@ -72,7 +95,7 @@ const PropertyCardV1 = ({
             </View>
           </View>
 
-          <StatusBadgeV1 status={getDisplayPropertyStatus(property)} />
+          <StatusBadgeV1 status={displayStatus} />
         </View>
 
         {/* AREA SECTION */}
@@ -96,11 +119,15 @@ const PropertyCardV1 = ({
 
           {/* ACTIONS */}
           <View style={styles.actions}>
-            {onEdit && (
+            {canEdit && (
               <Pressable
                 onPress={(event) => {
                   event.stopPropagation();
-                  onEdit(property);
+
+                  // Final safety check before opening edit.
+                  if (!isVerified) {
+                    onEdit?.(property);
+                  }
                 }}
                 style={({ pressed }) => [
                   styles.editButton,
@@ -138,8 +165,21 @@ const styles = StyleSheet.create({
   card: {
     padding: 18,
   },
-  image: { width: '100%', height: 140, borderRadius: 14, marginBottom: 14, backgroundColor: colorsV1.cardBackgroundLight },
-  type: { color: colorsV1.primaryColor, fontSize: 12, fontWeight: '700', marginTop: 4 },
+
+  image: {
+    width: '100%',
+    height: 140,
+    borderRadius: 14,
+    marginBottom: 14,
+    backgroundColor: colorsV1.cardBackgroundLight,
+  },
+
+  type: {
+    color: colorsV1.primaryColor,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 4,
+  },
 
   topRow: {
     flexDirection: 'row',

@@ -21,7 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getAuthReturnState } from '../../navigation/authReturn';
 import { showSuccessMessage } from '../../utils/showSuccessMessage';
 import { supabase } from '../../lib/supabase';
-import { sendWhatsAppOtp, verifyWhatsAppOtp } from '../../services/whatsappAuthService';
+import { consumeLoginAllowance, sendWhatsAppOtp, verifyWhatsAppOtp } from '../../services/whatsappAuthService';
 
 function safeAuthErrorMessage(value) {
   const message = value instanceof Error ? value.message : String(value || 'Authentication failed.');
@@ -215,6 +215,20 @@ export default function OTPScreen({
         const result = await verifyWhatsAppOtp(mobileNumber, enteredOTP);
 
         if (!result.success) {
+          if (result.code === 'LOGIN_LIMIT_REACHED') {
+            const seconds = Math.max(0, Number(result.remainingSeconds || 0));
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.ceil((seconds % 3600) / 60);
+            const remaining = hours > 0
+              ? `${hours} hour${hours === 1 ? '' : 's'}${minutes ? ` ${minutes} min` : ''}`
+              : `${minutes} minute${minutes === 1 ? '' : 's'}`;
+            Alert.alert(
+              'Login Limit Reached',
+              `You have reached the maximum of 3 login attempts allowed within 6 hours on this device. Login will be available again in approximately ${remaining}.`,
+              [{ text: 'OK' }],
+            );
+            return;
+          }
           const otpRejected = [
             'INVALID_OR_EXPIRED_OTP',
             'INVALID_OTP_FORMAT',
@@ -335,6 +349,17 @@ export default function OTPScreen({
       // =================================================
 
       if (data?.user) {
+
+        const allowance = await consumeLoginAllowance(mobileNumber, data.user.id);
+        if (!allowance.allowed) {
+          await supabase.auth.signOut();
+          const seconds = Math.max(0, Number(allowance.remainingSeconds || 0));
+          const hours = Math.floor(seconds / 3600);
+          const minutes = Math.ceil((seconds % 3600) / 60);
+          const remaining = hours > 0 ? `${hours} hour${hours === 1 ? '' : 's'}${minutes ? ` ${minutes} min` : ''}` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
+          Alert.alert('Login Limit Reached', `You have reached the maximum of 3 successful logins allowed within 6 hours on this device. Login will be available again in approximately ${remaining}.`, [{ text: 'OK' }]);
+          return;
+        }
 
         const {
           error: userError,

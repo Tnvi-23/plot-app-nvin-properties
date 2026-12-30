@@ -12,5 +12,5 @@ export type RootStackParamList = {
  SignIn: { returnTo?: PropertyReturnTarget } | undefined;
  OTP: { mobileNumber: string; returnTo?: PropertyReturnTarget };
  PropertyDetails: { propertyId: string; source?: 'home' | 'profile' | 'favourites'; sourceTable?: string; plot?: any; property?: any };
- PropertyFilters: { filters?: Record<string, unknown>; candidates?: readonly any[] } | undefined;
+ PropertyFilters: { filters?: Record<string, unknown>; candidates?: readonly any[]; originView?: 'list' | 'map' } | undefined;
 };

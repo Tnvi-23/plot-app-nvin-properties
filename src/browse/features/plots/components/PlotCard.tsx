@@ -28,6 +28,9 @@ interface PlotCardProps {
   plot: Plot;
   onPress: (id: string) => void;
   onSavedChange?: (saved: boolean) => void;
+  onPressDetails?: () => void;
+  mapVariant?: boolean;
+  maxCardHeight?: number;
 }
 
 type ExtendedPlot = Plot & {
@@ -41,6 +44,8 @@ export const PlotCard = memo(function PlotCard({
   plot,
   onPress,
   onSavedChange,
+  onPressDetails,
+  maxCardHeight,
 }: PlotCardProps) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -197,7 +202,7 @@ export const PlotCard = memo(function PlotCard({
   ];
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, maxCardHeight != null ? { maxHeight: maxCardHeight } : undefined]}>
 
       {/* Favourite */}
       <Pressable
@@ -306,7 +311,7 @@ export const PlotCard = memo(function PlotCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="View property details"
-          onPress={() => onPress(plot.id)}
+          onPress={onPressDetails || (() => onPress(plot.id))}
           style={styles.viewButton}
         >
           <Info size={15} color="#000000" />

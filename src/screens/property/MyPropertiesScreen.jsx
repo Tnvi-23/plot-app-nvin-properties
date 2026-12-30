@@ -257,11 +257,8 @@ const MyPropertiesScreen = ({
       style={styles.screen}
       edges={['top', 'left', 'right']}
     >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <View style={{paddingBottom:17}}>
+      {/* FIXED HEADER: kept outside the main ScrollView */}
+      <View style={styles.fixedHeaderContainer}>
         <View style={styles.header}>
           {/* Back Button */}
           <Pressable
@@ -282,7 +279,6 @@ const MyPropertiesScreen = ({
             <AppText style={styles.headerTitle}>
               My Properties
             </AppText>
-
             <AppText style={styles.headerSubtitle}>
               Manage your listed properties
             </AppText>
@@ -292,7 +288,7 @@ const MyPropertiesScreen = ({
           <Pressable
             disabled={loading}
             onPress={handleRetry}
-            style={{borderWidth:0.5 ,borderRadius:8, borderColor:'white' , padding: 8}}
+            style={styles.headerActionButton}
             accessibilityLabel="Refresh properties"
           >
             <RefreshCw
@@ -304,7 +300,7 @@ const MyPropertiesScreen = ({
           {/* Menu Button */}
           <Pressable
             onPress={toggleMenu}
-            style={{borderWidth:0.5 ,borderRadius:8, borderColor:'white' , padding: 8}}
+            style={styles.headerActionButton}
             accessibilityLabel="Open profile menu"
           >
             <Menu
@@ -315,6 +311,11 @@ const MyPropertiesScreen = ({
         </View>
       </View>
 
+      {/* Scrollable screen content starts below the fixed header */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         <View style={styles.sectionIntro}>
           
           <ButtonV1
@@ -445,7 +446,7 @@ const MyPropertiesScreen = ({
           !loadError &&
           filteredProperties.length === 0 && (
             <GlassCardV1 style={styles.emptyCard}>
-              <Text style={styles.emptyIcon}>⌂</Text>
+              
 
               <Text style={styles.emptyTitle}>
                 {noProperties
@@ -814,12 +815,22 @@ menuActionButton: {
     backgroundColor: 'black',
   },
 
+  fixedHeaderContainer: {
+    width: '100%',
+    backgroundColor: 'black',
+    paddingHorizontal: 10,
+    paddingTop: 10,
+    paddingBottom: 8,
+    zIndex: 10,
+    elevation: 5,
+  },
+
   scrollContent: {
     width: '100%',
     maxWidth: 1200,
     alignSelf: 'center',
     paddingHorizontal: 10,
-    paddingTop: 10,
+    paddingTop: 5,
     paddingBottom: 20,
   },
 

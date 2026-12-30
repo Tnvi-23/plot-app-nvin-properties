@@ -123,7 +123,7 @@ Deno.serve(async (request) => {
     });
   }
 
-  let body: { phone?: unknown; otp?: unknown };
+  let body: { phone?: unknown; otp?: unknown; deviceId?: unknown };
 
   try {
     body = await request.json();
@@ -137,6 +137,7 @@ Deno.serve(async (request) => {
   const phoneInput = typeof body.phone === 'string' ? body.phone : '';
   const digits = phoneInput.replace(/\D/g, '');
   const otp = typeof body.otp === 'string' ? body.otp : '';
+  const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
 
   if (!/^[6-9]\d{9}$/.test(digits)) {
     return json(400, {
@@ -152,6 +153,9 @@ Deno.serve(async (request) => {
       code: 'INVALID_OTP_FORMAT',
       error: 'Enter the 6-digit OTP.',
     });
+  }
+  if (deviceId.length < 16 || deviceId.length > 200) {
+    return json(400, { success: false, code: 'INVALID_DEVICE_ID', error: 'This device could not be identified. Please restart the app and try again.' });
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -324,6 +328,22 @@ Deno.serve(async (request) => {
 
     if (!user) {
       throw new Error('Auth user could not be created or retrieved.');
+    }
+
+    const { data: allowance, error: allowanceError } = await admin.rpc('consume_plotby_login_allowance', {
+      p_device_id: deviceId,
+      p_phone: phone,
+      p_user_id: user.id,
+    });
+    if (allowanceError) throw allowanceError;
+    const limit = Array.isArray(allowance) ? allowance[0] : allowance;
+    if (!limit?.allowed) {
+      return json(429, {
+        success: false,
+        code: 'LOGIN_LIMIT_REACHED',
+        error: 'You have reached the maximum of 3 login attempts allowed within 6 hours on this device.',
+        remainingSeconds: Number(limit?.remaining_seconds || 0),
+      });
     }
 
     // Step 4: Synchronize public.users profile.

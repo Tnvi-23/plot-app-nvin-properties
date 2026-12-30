@@ -153,7 +153,7 @@ export function PlotCarousel({
             renderItem={({ item, index: itemIndex }) => isLoadMoreItem(item) ? (
               <View style={{ width: step, alignItems: "center" }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Load more properties" accessibilityState={{ busy: loadingMore, disabled: loadingMore }} disabled={loadingMore} onPress={() => { playTapHaptic(); onLoadMore?.(); }} style={({ pressed }) => [styles.loadMoreCircle, { width: size, height: size, borderRadius: size / 2 }, pressed && styles.loadMorePressed]}>
-                  {loadingMore ? <ActivityIndicator color="#8CFF32" /> : <AppText style={styles.loadMorePlus}>+</AppText>}
+                  
                 </Pressable>
                 <AppText style={styles.loadMoreLabel}>More</AppText>
               </View>
