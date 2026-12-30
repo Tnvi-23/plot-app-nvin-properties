@@ -784,7 +784,7 @@ const formatIndianAmount = (amount) => {
   )}
 </View>
 
-      <Text style={styles.label}>NA Layout</Text>
+      <Text style={styles.label}>NA Layout*</Text>
       <View style={styles.naLayoutDropdownWrap}>
       <TouchableOpacity
         style={styles.dropdown}
@@ -826,7 +826,7 @@ const formatIndianAmount = (amount) => {
         />
       </View>
 
-      <Text style={styles.label}>Facing*</Text>
+      <Text style={styles.label}>Facing</Text>
 
       {(data.facing || []).map((item, index) => (
         <View

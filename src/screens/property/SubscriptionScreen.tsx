@@ -25,7 +25,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const featureSlides = [
   {
     id: 'location',
-    label: 'PlotBy Premium',
+    label: 'ProxFinder Premium',
     title: 'Unlimited Location Links',
     description:
       'Share property locations instantly and help buyers find the right place faster.',
@@ -34,7 +34,7 @@ const featureSlides = [
 
   {
     id: 'chat',
-    label: 'PlotBy Premium',
+    label: 'ProxFinder Premium',
     title: 'Enhanced Chat',
     description:
       'Connect with property owners and agents through a smoother and faster chat experience.',
@@ -43,7 +43,7 @@ const featureSlides = [
 
   {
     id: 'property',
-    label: 'PlotBy Premium',
+    label: 'ProxFinder Premium',
     title: 'Find Your Perfect Property',
     description:
       'Discover properties that match your needs, location and budget with ease.',
@@ -412,7 +412,7 @@ const SubscriptionScreen = ({ navigation }) => {
             </Text>
 
             <Text style={styles.balanceDescription}>
-              Credits available in your PlotBy account
+              Credits available in your ProxFinder account
             </Text>
 
           </View>

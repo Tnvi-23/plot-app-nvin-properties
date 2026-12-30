@@ -1,5 +1,6 @@
 import { useCallback, type ReactElement } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import type { RefObject } from "react";
 import { SearchX, SlidersHorizontal } from "lucide-react-native";
 
 import { AppLoader, AppText } from "@/src/browse/components/ui";
@@ -19,6 +20,8 @@ interface PropertyListProps {
   searchQuery?: string;
   onClearSearch?: () => void;
   loading?: boolean;
+  listRef?: RefObject<FlatList<Plot> | null>;
+  onContentSizeChange?: () => void;
 }
 
 export function PropertyEmptyState({ emptyTitle = "No properties found.", emptyMessage, searchQuery = "", onClearSearch }: Pick<PropertyListProps, "emptyTitle" | "emptyMessage" | "searchQuery" | "onClearSearch">) {
@@ -41,6 +44,8 @@ export function PropertyList({
   searchQuery = "",
   onClearSearch,
   loading = false,
+  listRef,
+  onContentSizeChange,
 }: PropertyListProps) {
   const renderItem = useCallback(
     ({ item }: { item: Plot }) => {
@@ -65,6 +70,7 @@ export function PropertyList({
 
   return (
     <FlatList
+      ref={listRef}
       data={plots}
       renderItem={renderItem}
       keyExtractor={(plot) => plot.id}
@@ -78,6 +84,7 @@ export function PropertyList({
       updateCellsBatchingPeriod={40}
       removeClippedSubviews
       ListFooterComponent={footer}
+      onContentSizeChange={onContentSizeChange}
       ListEmptyComponent={
         loading ? (
           <View style={styles.loadingState}>

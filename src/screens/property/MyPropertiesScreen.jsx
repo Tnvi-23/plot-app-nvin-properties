@@ -889,6 +889,7 @@ menuActionButton: {
     minWidth: 138,
     minHeight: 44,
     borderRadius: 13,
+    marginTop:15
   },
   addPropButton: {
   width: "100%",

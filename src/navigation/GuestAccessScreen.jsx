@@ -4,6 +4,7 @@ import { Bookmark, LogIn, UserRound } from 'lucide-react-native';
 import { supabase } from '../lib/supabase';
 import { AppText } from '../browse/components/ui';
 import { colors, spacing } from '../browse/theme';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function GuestAccessScreen({ navigation, kind }) {
   const [session, setSession] = useState(undefined);
@@ -23,9 +24,17 @@ export default function GuestAccessScreen({ navigation, kind }) {
   return (
     <View style={styles.screen}>
       <View style={styles.card}>
-        {profile ? <UserRound size={58} color={colors.primary} /> : <Bookmark size={58} color={colors.primary} />}
+        {profile ? (
+  <UserRound size={58} color={colors.primary} />
+) : (
+  <MaterialCommunityIcons
+    name="heart-outline"
+    size={58}
+    color={colors.primary}
+  />
+)}
         <AppText variant="title" style={styles.title}>
-          {profile ? 'Welcome to PlotBy' : 'Save Your Favourite Properties'}
+          {profile ? 'Welcome to ProxFinder' : 'Save Your Favourite Properties'}
         </AppText>
         <AppText muted style={styles.message}>
           {profile

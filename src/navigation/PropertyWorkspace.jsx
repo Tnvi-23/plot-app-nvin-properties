@@ -1,4 +1,3 @@
-
 import { Alert } from '../components/modals/themedAlert';
 import MyPropertiesScreen from '../screens/property/MyPropertiesScreen';
 import { supabase } from '../lib/supabase';
@@ -12,7 +11,7 @@ export default function PropertyWorkspace({ navigation }) {
     } = await supabase.auth.getSession();
 
     if (sessionError) {
-      Alert.alert('Sign out failed', sessionError.message);
+      Alert.alert('Log out failed', sessionError.message);
       return;
     }
 
@@ -23,7 +22,7 @@ export default function PropertyWorkspace({ navigation }) {
 
     const { error } = await supabase.auth.signOut();
 
-    if (error) Alert.alert('Sign out failed', error.message);
+    if (error) Alert.alert('Log out failed', error.message);
     else navigation.navigate('SignIn');
   };
 
@@ -69,9 +68,9 @@ export default function PropertyWorkspace({ navigation }) {
       onSettings={() => navigation.navigate('Settings')}
       onHelp={() => navigation.navigate('Help')}
 
-      onLogout={() => Alert.alert('Sign out?', 'Are you sure you want to sign out of PlotBy?', [
+      onLogout={() => Alert.alert('Log out?', 'Are you sure you want to Log out of PlotBy?', [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign out', style: 'destructive', onPress: handleLogout },
+        { text: 'Log out', style: 'destructive', onPress: handleLogout },
       ])}
     />
   );

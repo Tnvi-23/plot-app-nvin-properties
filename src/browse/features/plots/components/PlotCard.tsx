@@ -220,11 +220,11 @@ export const PlotCard = memo(function PlotCard({
         {saved ? (
           <HeartIcon
             size={21}
-            color={colors.primary}
-            fill={colors.primary}
+            color="orange"
+            fill="orange"
           />
         ) : (
-          <Heart size={21} color={colors.primary} />
+          <Heart size={21} color='orange' />
         )}
       </Pressable>
 
@@ -314,13 +314,13 @@ export const PlotCard = memo(function PlotCard({
           onPress={onPressDetails || (() => onPress(plot.id))}
           style={styles.viewButton}
         >
-          <Info size={15} color="#000000" />
+          
 
           <AppText style={styles.viewButtonText}>
             View Details
           </AppText>
 
-          <ArrowRight size={14} color="#000000" />
+          <ArrowRight size={14} color="#f9efef" />
         </Pressable>
       </View>
 
@@ -501,13 +501,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 38,
     borderRadius: 9,
-    backgroundColor: "#9CFF00",
+    borderColor:'#f4f1f1',
+    borderWidth:1
+    //backgroundColor: "#9CFF00",
   },
 
   viewButtonText: {
-    color: "#000000",
+    color: "#f4f1f1",
     fontWeight: "800",
     fontSize: 12,
+    borderColor:'#f4f1f1'
   },
 
 });

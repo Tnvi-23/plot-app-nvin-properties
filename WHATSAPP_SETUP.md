@@ -1,4 +1,4 @@
-# Plotby Meta WhatsApp Cloud API Setup Guide
+# proxfinder Meta WhatsApp Cloud API Setup Guide
 
 This guide walks you through configuring the official Meta WhatsApp Business Platform (WhatsApp Cloud API) for Plotby's OTP authentication.
 
@@ -15,7 +15,7 @@ This guide walks you through configuring the official Meta WhatsApp Business Pla
 3. Select **Other** as the use case and click **Next**.
 4. Choose **Business** as the app type and click **Next**.
 5. Fill in:
-   - **App Name**: `Plotby`
+   - **App Name**: ``
    - **App Contact Email**: Your official business email.
    - **Business Account**: Select your Meta Business Account (or create one).
 6. Click **Create App**.
@@ -36,9 +36,9 @@ On the **WhatsApp > API Setup** page:
 - **Permanent Access Token (Production)**:
   1. Open [Meta Business Suite](https://business.facebook.com/settings).
   2. Go to **Settings > System Users**.
-  3. Click **Add**, name the system user `plotby-whatsapp-bot`, and assign the **Admin** role.
-  4. Click **Assign Assets** and add your Plotby App with full control.
-  5. Click **Generate New Token**, select the Plotby app, and check the permissions:
+  3. Click **Add**, name the system user `-whatsapp-bot`, and assign the **Admin** role.
+  4. Click **Assign Assets** and add your  App with full control.
+  5. Click **Generate New Token**, select the proxfinder app, and check the permissions:
      - `whatsapp_business_messaging`
      - `whatsapp_business_management`
   6. Copy the generated permanent token and save it to `WHATSAPP_ACCESS_TOKEN`.
@@ -48,7 +48,7 @@ On the **WhatsApp > API Setup** page:
 2. Click **Create Template**.
 3. Configure the template:
    - **Category**: `Authentication`
-   - **Name**: `plotby_auth_otp`
+   - **Name**: `proxfinder_auth_otp`
    - **Language**: `English (US)` (`en_US`)
 4. In the **Content** section:
    - Choose **Code expiration** (e.g., 5 minutes).

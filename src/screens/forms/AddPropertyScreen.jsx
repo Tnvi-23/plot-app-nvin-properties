@@ -268,7 +268,11 @@ export default function AddPropertyScreen() {
       ...previous,
       property: data,
     }));
-    setFacingErrors(getFacingRoadWidthErrors(data.facing));
+    setFacingErrors(
+      propertyType === "agriculturalLand"
+        ? getFacingRoadWidthErrors(data.facing)
+        : {},
+    );
   };
 
   const updateLocation = (data) => {
@@ -394,14 +398,11 @@ export default function AddPropertyScreen() {
         return false;
       }
 
-      const selectedFacing =
-        property.facing?.filter((item) => item.selected) || [];
-
-      if (selectedFacing.length === 0) {
-        Alert.alert("Required Field", "Please select at least one facing.");
-
+      if (!property.naLayout?.trim()) {
+        Alert.alert("Required Field", "Please select NA Layout.");
         return false;
       }
+
     } else {
       const nextFacingErrors = getFacingRoadWidthErrors(property.facing);
       setFacingErrors(nextFacingErrors);

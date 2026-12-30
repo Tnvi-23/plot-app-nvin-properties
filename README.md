@@ -1,4 +1,4 @@
-# Plotby
+# proxfinder
 
 Integrated from the supplied propertyAppFolder (primary) and PlotBy-2026 (map, geographic property browsing, Offers, and tab styling). This is the primary project with source integration, not a replacement scaffold.
 

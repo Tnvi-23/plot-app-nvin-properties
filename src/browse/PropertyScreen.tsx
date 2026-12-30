@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/types";
-import { Modal, Pressable, StyleSheet, View, Text } from "react-native";
+import { BackHandler, FlatList, LayoutAnimation, Modal, Pressable, StyleSheet, View, Text } from "react-native";
 import {
   Layers,
   List,
   Map as MapIcon,
   RefreshCw,
+  Search,
   SlidersHorizontal,
   X,
 } from "lucide-react-native";
@@ -322,6 +323,7 @@ export default function PropertyScreen() {
   const [selectedPlotId, setSelectedPlotId] = useState<string>();
 
   const [headerHeight, setHeaderHeight] = useState(0);
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [carouselHeight, setCarouselHeight] = useState(0);
 
   const [mapStyle, setMapStyle] = useState<MapStyleId>("satellite");
@@ -336,6 +338,20 @@ export default function PropertyScreen() {
     viewMode === "map" ? mapSearchQuery : listSearchQuery;
   const setActiveSearchInput =
     viewMode === "map" ? setMapSearchQuery : setListSearchQuery;
+
+  const toggleSearch = useCallback((expanded: boolean) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setSearchExpanded(expanded);
+  }, []);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!searchExpanded) return false;
+      toggleSearch(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [searchExpanded, toggleSearch]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [mapVisibleCount, setMapVisibleCount] = useState(PAGE_SIZE);
@@ -387,6 +403,8 @@ export default function PropertyScreen() {
   ]);
 
   const [previousFilterKey, setPreviousFilterKey] = useState(filterKey);
+  const listRef = useRef<FlatList<Plot>>(null);
+  const listScrollResetPending = useRef(false);
 
   const effectivePage = previousFilterKey === filterKey ? currentPage : 1;
 
@@ -737,11 +755,26 @@ export default function PropertyScreen() {
   };
 
   const refreshHome = useCallback(() => {
+    listScrollResetPending.current = true;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
     setSelectedPlotId(undefined);
     setAgricultureCameraPlot(null);
     setMapFitRequest((request) => request + 1);
     void refresh();
   }, [refresh]);
+
+  const finishListScrollReset = useCallback(() => {
+    if (viewMode !== "list" || loading || !listScrollResetPending.current) {
+      return;
+    }
+
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    listScrollResetPending.current = false;
+  }, [loading, viewMode]);
+
+  useEffect(() => {
+    if (!loading) finishListScrollReset();
+  }, [finishListScrollReset, loading]);
 
   useEffect(() => {
     if (viewMode !== "map") return;
@@ -821,11 +854,13 @@ export default function PropertyScreen() {
         {viewMode === "list" && (
           <View style={styles.listOverlay}>
             <PropertyList
+              listRef={listRef}
               plots={listPlots}
               onPressPlot={openPlot}
               headerHeight={headerHeight}
               footer={pagination}
               loading={loading}
+              onContentSizeChange={finishListScrollReset}
               emptyTitle={
                 filters.query
                   ? "No Properties Found"
@@ -866,6 +901,7 @@ export default function PropertyScreen() {
           onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
         >
           <View style={styles.header}>
+            <View style={{flexDirection:'row', paddingLeft:10 , gap:3 , margin:0 }}><AppText style={{fontWeight:600}}>Pro</AppText><AppText style={{color:'#A8FF60' , fontSize:10 , fontWeight:500}}>x</AppText><AppText style={{fontWeight:600}}>Finder</AppText></View>
             <View style={styles.locationRow}>
               <View style={styles.locationSelector}>
                 <CitySelector
@@ -893,17 +929,41 @@ export default function PropertyScreen() {
               >
                 <SlidersHorizontal size={22} color={colors.primary} />
               </Pressable>
+
+              {!searchExpanded && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Search properties"
+                  onPress={() => toggleSearch(true)}
+                  style={styles.filter}
+                >
+                  <Search size={21} color={colors.primary} />
+                </Pressable>
+              )}
             </View>
 
-            <View style={styles.searchWrapper}>
-              <SearchBarV1
-                value={activeSearchInput}
-                onChangeText={setActiveSearchInput}
-                onFilterPress={() => {}}
-                placeholder="Search properties or location..."
-                showFilter={false}
-              />
-            </View>
+            {searchExpanded && (
+              <View style={styles.searchWrapper}>
+                <View style={styles.expandedSearchField}>
+                  <SearchBarV1
+                    value={activeSearchInput}
+                    onChangeText={setActiveSearchInput}
+                    onFilterPress={() => {}}
+                    placeholder="Search properties or location..."
+                    showFilter={false}
+                    autoFocus
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close search"
+                  onPress={() => toggleSearch(false)}
+                  style={styles.closeSearchButton}
+                >
+                  <X size={20} color={colors.primary} />
+                </Pressable>
+              </View>
+            )}
           </View>
 
           <View style={styles.categories}>
@@ -1370,7 +1430,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   header: {
-    gap: spacing.xs,
+    gap: 0,
     borderRadius: 0,
     backgroundColor: colors.background,
     borderWidth: 0,
@@ -1383,7 +1443,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     minHeight: 42,
     minWidth: 90,
-    marginTop: 3,
+    marginTop: 0,
   },
   locationSelector: {
     flex: 1,
@@ -1398,9 +1458,30 @@ const styles = StyleSheet.create({
   },
   searchWrapper: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     minWidth: 0,
     paddingBottom: spacing.sm,
     paddingHorizontal: 5,
+  },
+  searchButton: {
+    width: 35,
+    height: 35,
+    marginLeft: spacing.xs,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeSearchButton: {
+    width: 35,
+    height: 46,
+    marginLeft: spacing.xs,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  expandedSearchField: {
+    flex: 1,
+    minWidth: 0,
   },
   mapSearchEmpty: {
     position: "absolute",
@@ -1458,7 +1539,7 @@ const styles = StyleSheet.create({
   },
   selectedMapStack: {
     position: "absolute",
-    left: '1.5%',
+    left: '2.5%',
     right: '3%',
     bottom: spacing.lg,
     zIndex: 5,
