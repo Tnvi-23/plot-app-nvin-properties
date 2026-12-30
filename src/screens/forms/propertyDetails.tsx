@@ -20,9 +20,7 @@ export default function PropertyDetailsStep({
   facingErrors = {},
   onChange,
 }) {
-  const [showTotalRate, setShowTotalRate] = useState(false);
-  const [showNaLayout, setShowNaLayout] = useState(false);
-
+   const [showNaLayout, setShowNaLayout] = useState(false);
   // UPDATE PROPERTY DATA
   const update = (key, value) => {
     onChange({
@@ -451,40 +449,59 @@ export default function PropertyDetailsStep({
 
     onChange(updatedData);
   };
-
   // TOTAL AREA
-  const totalArea = parseFloat(data.totalArea) || 0;
-  const rate = parseFloat(data.rate) || 0;
+const totalArea = parseFloat(data.totalArea) || 0;
+const rate = parseFloat(data.rate) || 0;
 
-  const discountRate =
-    data.discount === "yes"
-      ? parseFloat(data.discountRate) || 0
-      : 0;
+// DISCOUNTED RATE PER SQFT
+const enteredDiscountRate = Number(data.discountRate) || 0;
 
-  // TOTAL AMOUNT
-  const totalRate = totalArea * (rate - discountRate);
+const discountedRate =
+  data.discount === "yes" &&
+  enteredDiscountRate > 0 &&
+  enteredDiscountRate <= rate
+    ? enteredDiscountRate
+    : rate;
 
-  // FORMAT INDIAN AMOUNT
-  const formatIndianAmount = (amount) => {
-    const value = Number(amount) || 0;
+// ORIGINAL TOTAL AMOUNT
+const originalTotalRate = totalArea * rate;
 
-    if (value >= 10000000) {
-      const crore = value / 10000000;
-      return `${crore % 1 === 0 ? crore : crore.toFixed(2)} Crore`;
-    }
+// FINAL TOTAL AMOUNT
+const totalRate = totalArea * discountedRate;
 
-    if (value >= 100000) {
-      const lakh = value / 100000;
-      return `${lakh % 1 === 0 ? lakh : lakh.toFixed(2)} Lakh`;
-    }
+// TOTAL SAVINGS
+const totalSavings = Math.max(
+  0,
+  originalTotalRate - totalRate
+);
 
-    if (value >= 1000) {
-      const thousand = value / 1000;
-      return `${thousand % 1 === 0 ? thousand : thousand.toFixed(2)} Thousand`;
-    }
+// DISCOUNT PERCENTAGE
+const discountPercentage =
+  originalTotalRate > 0
+    ? (totalSavings / originalTotalRate) * 100
+    : 0;
 
-    return value.toFixed(2);
-  };
+const formatIndianAmount = (amount) => {
+  const value = Number(amount) || 0;
+
+  if (value >= 10000000) {
+    const crore = value / 10000000;
+    return `${crore % 1 === 0 ? crore : crore.toFixed(2)} Crore`;
+  }
+
+  if (value >= 100000) {
+    const lakh = value / 100000;
+    return `${lakh % 1 === 0 ? lakh : lakh.toFixed(2)} Lakh`;
+  }
+
+  if (value >= 1000) {
+    const thousand = value / 1000;
+    return `${thousand % 1 === 0 ? thousand : thousand.toFixed(2)} Thousand`;
+  }
+
+  return value.toFixed(2);
+};
+
 
   // FACING
   const toggleFacing = (index) => {
@@ -607,92 +624,165 @@ export default function PropertyDetailsStep({
         <Text style={styles.ft}>sqft</Text>
       </View>
 
-      <Text style={styles.label}>Discount*</Text>
+      <Text style={styles.label}>Discount (Optional)</Text>
 
-      <View style={styles.radioContainer}>
-        <TouchableOpacity
-          style={styles.radioItem}
-          onPress={() => update("discount", "yes")}
-          activeOpacity={0.8}
-        >
-          <View
-            style={[
-              styles.radio,
-              data.discount === "yes" && styles.radioSelected,
-            ]}
-          >
-            {data.discount === "yes" && (
-              <View style={styles.radioDot} />
-            )}
-          </View>
-
-          <Text style={styles.radioText}>Yes</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.radioItem}
-          onPress={() =>
-            onChange({
-              ...data,
-              discount: "no",
-              discountRate: "",
-            })
-          }
-          activeOpacity={0.8}
-        >
-          <View
-            style={[
-              styles.radio,
-              data.discount !== "yes" && styles.radioSelected,
-            ]}
-          >
-            {data.discount !== "yes" && (
-              <View style={styles.radioDot} />
-            )}
-          </View>
-
-          <Text style={styles.radioText}>No</Text>
-        </TouchableOpacity>
-      </View>
-
+<View style={styles.radioContainer}>
+  <TouchableOpacity
+    style={styles.radioItem}
+    onPress={() => update("discount", "yes")}
+    activeOpacity={0.8}
+  >
+    <View
+      style={[
+        styles.radio,
+        data.discount === "yes" && styles.radioSelected,
+      ]}
+    >
       {data.discount === "yes" && (
-        <>
-          <Text style={styles.label}>Discount Rate</Text>
-
-          <View style={styles.inputWithIcon}>
-            <Ionicons name="pricetag-outline" size={20} color="#8CFF32" />
-
-            <TextInput
-              style={styles.iconInput}
-              placeholder="Enter discount"
-              placeholderTextColor="#666"
-              keyboardType="numeric"
-              value={data.discountRate || ""}
-              onChangeText={(text) =>
-                update("discountRate", text)
-              }
-            />
-
-            <Text style={styles.ft}>sqft</Text>
-          </View>
-        </>
+        <View style={styles.radioDot} />
       )}
+    </View>
 
-      <Text style={styles.label}>Total Amount</Text>
+    <Text style={styles.radioText}>Yes</Text>
+  </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.totalRateBox}
-        onPress={() => setShowTotalRate(!showTotalRate)}
-        activeOpacity={0.8}
+  <TouchableOpacity
+    style={styles.radioItem}
+    onPress={() =>
+      onChange({
+        ...data,
+        discount: "no",
+        discountRate: "",
+      })
+    }
+    activeOpacity={0.8}
+  >
+    <View
+      style={[
+        styles.radio,
+        data.discount !== "yes" && styles.radioSelected,
+      ]}
+    >
+      {data.discount !== "yes" && (
+        <View style={styles.radioDot} />
+      )}
+    </View>
+
+    <Text style={styles.radioText}>No</Text>
+  </TouchableOpacity>
+</View>
+
+{data.discount === "yes" && (
+  <>
+    <Text style={styles.label}>
+      Discounted Rate per sqft
+    </Text>
+
+    <View style={styles.inputWithIcon}>
+      <Ionicons
+        name="pricetag-outline"
+        size={20}
+        color="#8CFF32"
+      />
+
+      <TextInput
+        style={styles.iconInput}
+        placeholder="Enter discounted rate per sqft"
+        placeholderTextColor="#666"
+        keyboardType="decimal-pad"
+        value={data.discountRate || ""}
+        onChangeText={(text) =>
+          update("discountRate", text.replace(/[^0-9.]/g, ""))
+        }
+      />
+
+      <Text style={styles.ft}>sqft</Text>
+    </View>
+  </>
+)}
+   {/* PRICING SUMMARY */}
+<Text style={styles.label}>Pricing Summary</Text>
+
+<View
+  style={{
+    padding: 16,
+    marginBottom: 16,
+    borderRadius: 16,
+    backgroundColor: "#191f1b",
+    borderWidth: 1,
+    borderColor: "#38443b",
+  }}
+>
+  {/* ORIGINAL AMOUNT */}
+  <Text style={{ color: "#aaa", fontSize: 14 }}>
+    Original Amount
+  </Text>
+
+  <Text
+    style={{
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "700",
+      marginTop: 6,
+    }}
+  >
+    ₹ {formatIndianAmount(originalTotalRate)}
+  </Text>
+
+  <View
+    style={{
+      height: 1,
+      backgroundColor: "#38443b",
+      marginVertical: 12,
+    }}
+  />
+
+  {/* FINAL TOTAL AMOUNT */}
+  <Text style={{ color: "#aaa", fontSize: 14 }}>
+    Final Total Amount
+  </Text>
+
+  <Text
+    style={{
+      color: "#8CFF32",
+      fontSize: 24,
+      fontWeight: "800",
+      marginTop: 6,
+    }}
+  >
+    ₹ {formatIndianAmount(totalRate)}
+  </Text>
+
+  {/* SAVINGS */}
+  {totalSavings > 0 && (
+    <View
+      style={{
+        marginTop: 12,
+        padding: 10,
+        borderRadius: 10,
+        backgroundColor: "#26351C",
+      }}
+    >
+      <Text
+        style={{
+          color: "#8CFF32",
+          fontWeight: "700",
+        }}
       >
-        {showTotalRate ? (
-          <Text style={styles.totalRateText}>
-            ₹ {formatIndianAmount(totalRate)}
-          </Text>
-        ) : (
-          <Ionicons name="cash-outline" size={24} color="#8CFF32" />
-        )}
-      </TouchableOpacity>
+        You Save ₹ {formatIndianAmount(totalSavings)}
+      </Text>
+
+      <Text
+        style={{
+          color: "#8CFF32",
+          marginTop: 4,
+        }}
+      >
+        {discountPercentage.toFixed(2)}% Discount
+      </Text>
+    </View>
+  )}
+</View>
 
       <Text style={styles.label}>NA Layout</Text>
       <View style={styles.naLayoutDropdownWrap}>

@@ -348,6 +348,9 @@ const closeSuccess = () => {
     }),
   ]).start(() => {
     setShowSuccess(false);
+
+     // Return to the previous page after saving the profile
+    navigation.goBack();
   });
 };
 
@@ -360,9 +363,10 @@ const closeSuccess = () => {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView style={styles.form} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.form} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="none"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={
           styles.scrollContent
@@ -659,6 +663,7 @@ const ProfileField = ({
           onChangeText={onChangeText}
           accessibilityLabel={label}
           editable={editable}
+          showSoftInputOnFocus={true}
           autoCapitalize={autoCapitalize}
           placeholder={placeholder}
           style={styles.input}
