@@ -31,7 +31,6 @@ export const emptyPropertyFilters = {
 const facingOptions = ['East', 'West', 'North', 'South'];
 
 const categories = [
-  ['sort', 'Sort'],
   ['price', 'Price'],
   ['area', 'Plot Size'],
   ['facing', 'Facing'],
@@ -43,7 +42,6 @@ const categories = [
 ];
 
 const categoryCount = (value, filters) => ({
-  sort: filters.sort !== 'recommended' ? 1 : 0,
   location: filters.city || filters.locality ? 1 : 0,
   price: filters.minPrice || filters.maxPrice ? 1 : 0,
   area: filters.minArea || filters.maxArea ? 1 : 0,
@@ -154,7 +152,7 @@ export default function PropertyFilterScreen({ navigation, route }) {
     };
   });
 
-  const [category, setCategory] = useState('sort');
+  const [category, setCategory] = useState('price');
   const [error, setError] = useState('');
 
   const transition = useRef(new Animated.Value(1)).current;
@@ -196,7 +194,10 @@ export default function PropertyFilterScreen({ navigation, route }) {
     reset();
     navigation.navigate('MainTabs', {
       screen: 'Property',
-      params: { filters: { ...emptyPropertyFilters } },
+      params: {
+        filters: { ...emptyPropertyFilters },
+        viewMode: route.params?.originView || 'list',
+      },
     });
   };
 
@@ -244,7 +245,10 @@ export default function PropertyFilterScreen({ navigation, route }) {
 
     navigation.navigate('MainTabs', {
       screen: 'Property',
-      params: { filters },
+      params: {
+        filters,
+        viewMode: route.params?.originView || 'list',
+      },
     });
   };
 

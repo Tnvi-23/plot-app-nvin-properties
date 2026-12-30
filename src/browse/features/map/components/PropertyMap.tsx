@@ -6,9 +6,7 @@ import { colors, spacing } from "@/src/browse/theme";
 import type { MaharashtraCity } from "@/src/browse/features/location/types";
 import { isValidPlot, type Plot } from "../types";
 import { tileProvider, tileProviderSetupMessage } from "../tileProvider";
-import { MapEmptyState } from "./MapEmptyState";
 import { MapErrorState } from "./MapErrorState";
-import { MapLoadingState } from "./MapLoadingState";
 import { PlotMarker } from "./PlotMarker";
 import { markerTierForRegion, type MarkerZoomTier } from "../markerZoom";
 
@@ -244,21 +242,11 @@ export function PropertyMap({
           />
         ))}
       </MapView>
-      {!hideEmptyState && !validPlots.length && ready && (
-        <View pointerEvents="none" style={styles.empty}>
-          <MapEmptyState />
-        </View>
-      )}
       <View pointerEvents="none" style={styles.attribution}>
         <AppText variant="caption">
           {attribution ?? "Map attribution unavailable"}
         </AppText>
       </View>
-      {!ready && (
-        <View style={styles.overlay}>
-          <MapLoadingState />
-        </View>
-      )}
     </View>
   );
 }

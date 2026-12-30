@@ -1,9 +1,8 @@
 import { useCallback, type ReactElement } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
-import { Search, House } from "lucide-react-native";
+import { SearchX, SlidersHorizontal } from "lucide-react-native";
 
-import { SkeletonPropertyList } from "@/src/browse/features/plots/components/SkeletonPropertyCard";
-import { AppText } from "@/src/browse/components/ui";
+import { AppLoader, AppText } from "@/src/browse/components/ui";
 import type { Plot } from "@/src/browse/features/map/types";
 import { colors, radius, spacing } from "@/src/browse/theme";
 
@@ -20,6 +19,16 @@ interface PropertyListProps {
   searchQuery?: string;
   onClearSearch?: () => void;
   loading?: boolean;
+}
+
+export function PropertyEmptyState({ emptyTitle = "No properties found.", emptyMessage, searchQuery = "", onClearSearch }: Pick<PropertyListProps, "emptyTitle" | "emptyMessage" | "searchQuery" | "onClearSearch">) {
+  return <View style={styles.emptyState}>
+    <View style={styles.emptyIcon}>{searchQuery ? <SearchX size={28} color={colors.primary} /> : <SlidersHorizontal size={28} color={colors.primary} />}</View>
+    <AppText variant="title" style={styles.emptyTitle}>{emptyTitle}</AppText>
+    {searchQuery ? <AppText style={styles.searchChip}>“{searchQuery}”</AppText> : null}
+    {emptyMessage ? <AppText muted style={styles.emptyMessage}>{emptyMessage}</AppText> : null}
+    {searchQuery && onClearSearch ? <Pressable onPress={onClearSearch} style={styles.clearSearchButton} accessibilityRole="button"><AppText style={styles.clearSearchText}>Clear Search</AppText></Pressable> : null}
+  </View>;
 }
 
 export function PropertyList({
@@ -71,42 +80,12 @@ export function PropertyList({
       ListFooterComponent={footer}
       ListEmptyComponent={
         loading ? (
-          <SkeletonPropertyList />
-        ) : (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIllustration}>
-              <Search size={26} color={colors.primary} />
-              <House size={20} color={colors.primary} />
-            </View>
-
-            <AppText variant="title" style={styles.emptyTitle}>
-              {emptyTitle}
-            </AppText>
-
-            {searchQuery ? (
-              <AppText style={styles.searchChip}>
-                “{searchQuery}”
-              </AppText>
-            ) : null}
-
-            {emptyMessage ? (
-              <AppText muted style={styles.emptyMessage}>
-                {emptyMessage}
-              </AppText>
-            ) : null}
-
-            {searchQuery && onClearSearch ? (
-              <Pressable
-                onPress={onClearSearch}
-                style={styles.clearSearchButton}
-                accessibilityRole="button"
-              >
-                <AppText style={styles.clearSearchText}>
-                  Clear Search
-                </AppText>
-              </Pressable>
-            ) : null}
+          <View style={styles.loadingState}>
+            <AppLoader label="Loading properties" />
+            <AppText muted style={styles.loadingText}>Loading properties…</AppText>
           </View>
+        ) : (
+          <PropertyEmptyState emptyTitle={emptyTitle} emptyMessage={emptyMessage} searchQuery={searchQuery} onClearSearch={onClearSearch} />
         )
       }
     />
@@ -123,21 +102,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xxl,
+    paddingVertical: spacing.xl,
     marginTop: spacing.xl,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  emptyIllustration: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    padding: spacing.md,
-    borderRadius: 30,
+  emptyIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
+  loadingState: {
+    minHeight: 220,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  loadingText: { textAlign: 'center' },
   emptyTitle: {
     color: colors.text,
     textAlign: "center",

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type SendWhatsAppOtpResult = {
   success: boolean;
@@ -18,6 +19,7 @@ export type VerifyWhatsAppOtpResult = {
   code?: string;
   step?: string;
   authFlowVersion?: string;
+  remainingSeconds?: number;
 };
 
 type FunctionPayload = {
@@ -31,7 +33,26 @@ type FunctionPayload = {
   isNewUser?: boolean;
   step?: string;
   authFlowVersion?: string;
+  remainingSeconds?: number;
 };
+
+const DEVICE_ID_KEY = 'plotby:login-device-id:v1';
+export async function getLoginDeviceId(): Promise<string> {
+  const existing = await AsyncStorage.getItem(DEVICE_ID_KEY);
+  if (existing) return existing;
+  const value = `install-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  await AsyncStorage.setItem(DEVICE_ID_KEY, value);
+  return value;
+}
+
+export async function consumeLoginAllowance(phone: string, userId: string) {
+  const deviceId = await getLoginDeviceId();
+  const { data, error } = await supabase.functions.invoke('plotby-consume-login-allowance', {
+    body: { deviceId, phone: normalizeIndianPhone(phone).phone, userId },
+  });
+  if (error) throw error;
+  return { ...data, deviceId } as { allowed: boolean; remainingSeconds?: number; deviceId: string };
+}
 
 function redactSensitiveValues(message: string): string {
   return message
@@ -153,8 +174,9 @@ export async function verifyWhatsAppOtp(phone: string, otp: string): Promise<Ver
   console.info('[WhatsApp OTP] Verify request', { functionName: 'plotby-authenticate-phone', otpLength: otp.length });
   if (!normalized.valid) return { success: false, error: 'Enter a valid Indian mobile number.', code: 'INVALID_PHONE' };
 
+  const deviceId = await getLoginDeviceId();
   const { data, error } = await supabase.functions.invoke('plotby-authenticate-phone', {
-    body: { phone: normalized.phone, otp },
+    body: { phone: normalized.phone, otp, deviceId },
   });
 
   let errorPayload: FunctionPayload | null = null;
@@ -213,5 +235,6 @@ export async function verifyWhatsAppOtp(phone: string, otp: string): Promise<Ver
     isNewUser: payload.isNewUser,
     step: payload.step,
     authFlowVersion: payload.authFlowVersion,
+    remainingSeconds: payload.remainingSeconds,
   };
 }

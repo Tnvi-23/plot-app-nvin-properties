@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   getAgriculturePropertiesPage,
@@ -20,10 +20,11 @@ const uniqueById = rows => [...new Map((rows || []).filter(row => row?.id != nul
 
 export function useCityPlots(cityId, options = {}) {
   const [results, setResults] = useState({ plots: [], agriculture: [] }), [loading, setLoading] = useState(true), [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const resultsRef = useRef(results);
   useEffect(() => { resultsRef.current = results; }, [results]);
   const [serverMeta, setServerMeta] = useState({ plots: { totalCount: 0, page: 0, hasMore: false }, agriculture: { totalCount: 0, page: 0, hasMore: false }, markers: { plots: [], agriculture: [] }, markerReady: { plots: false, agriculture: false } });
-  const generation = useRef(0), focused = useRef(false);
+  const generation = useRef(0), focused = useRef(false), hasLoaded = useRef(false), lastLoadKey = useRef('');
   const serverEnabled = options?.enabled === true;
   const serverCategory = options?.category === 'agriculture' ? 'agriculture' : 'plots';
   const serverPage = Number(options?.page) || 0;
@@ -31,10 +32,21 @@ export function useCityPlots(cityId, options = {}) {
   const serverAgricultureFilters = options?.agricultureFilters || EMPTY_FILTERS;
   const serverSort = options?.sort || 'recommended';
   const disableMarkerRpc = options?.disableMarkerRpc === true;
-  const load = useCallback(async () => {
+  const loadKey = useMemo(() => JSON.stringify({
+    cityId,
+    serverEnabled,
+    serverCategory,
+    serverPage,
+    serverPlotFilters,
+    serverAgricultureFilters,
+    serverSort,
+    disableMarkerRpc,
+  }), [cityId, disableMarkerRpc, serverAgricultureFilters, serverCategory, serverEnabled, serverPage, serverPlotFilters, serverSort]);
+  const load = useCallback(async ({ background = false } = {}) => {
     const request = ++generation.current;
     const activeResultKey = serverCategory === 'agriculture' ? 'agriculture' : 'plots';
-    setResults(current => ({ ...current, [activeResultKey]: [] })); setLoading(true); setError('');
+    if (!hasLoaded.current) setResults(current => ({ ...current, [activeResultKey]: [] }));
+    setLoading(background && hasLoaded.current ? false : true); setError('');
     const markerCategory = serverCategory === 'agriculture' ? 'agriculture' : 'plots';
     setServerMeta(current => ({ ...current, markers: { ...current.markers, [markerCategory]: [] }, markerReady: { ...current.markerReady, [markerCategory]: false } }));
     try {
@@ -60,6 +72,9 @@ export function useCityPlots(cityId, options = {}) {
           [category]: { totalCount: listing.totalCount, page, hasMore: (page + 1) * PAGE_SIZE < listing.totalCount },
           markers: { ...current.markers, [category]: markerRows },
         }));
+        hasLoaded.current = true;
+        setLoaded(true);
+        lastLoadKey.current = loadKey;
         return;
       }
       const rows = await getProperties();
@@ -84,16 +99,20 @@ export function useCityPlots(cityId, options = {}) {
           markers: { ...current.markers, [markerCategory]: uniqueById(markerResult) },
           markerReady: { ...current.markerReady, [markerCategory]: true },
         }));
+        hasLoaded.current = true;
+        setLoaded(true);
+        lastLoadKey.current = loadKey;
       }
     } catch (reason) {
       console.error('[Properties] Map/List refresh failed:', reason instanceof Error ? reason.message : reason);
       if (request === generation.current) { setResults({ plots: [], agriculture: [] }); setError(reason instanceof Error ? reason.message : 'Unable to load properties'); }
     } finally { if (request === generation.current) setLoading(false); }
-  }, [cityId, serverEnabled, serverCategory, serverPage, serverPlotFilters, serverAgricultureFilters, serverSort, disableMarkerRpc]);
+  }, [cityId, disableMarkerRpc, loadKey, serverAgricultureFilters, serverCategory, serverEnabled, serverPage, serverPlotFilters, serverSort]);
   useFocusEffect(useCallback(() => {
-    focused.current = true; void load();
+    focused.current = true;
+    if (!hasLoaded.current || lastLoadKey.current !== loadKey) void load();
     const unsubscribe = subscribeToPropertyChanges(event => {
-      if (event.kind === 'foreground' || event.kind === 'reconnected' || event.eventType === 'INSERT') { void load(); return; }
+      if (event.kind === 'foreground' || event.kind === 'reconnected' || event.eventType === 'INSERT') { void load({ background: true }); return; }
       const row = event.eventType === 'DELETE' ? event.oldRecord : event.record;
       if (!row?.id) return;
       const table = event.table;
@@ -130,16 +149,16 @@ export function useCityPlots(cityId, options = {}) {
       if (!found && String(normalized.city || '').trim().toLowerCase().replace(/\s+/g, '-') === cityId.toLowerCase()) void load();
     });
     return () => { focused.current = false; generation.current++; unsubscribe(); };
-  }, [load, cityId]));
+  }, [cityId, load, loadKey]));
   useEffect(() => {
     let timer;
     const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
       if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
       generation.current++; setResults({ plots: [], agriculture: [] }); setError('');
       clearTimeout(timer);
-      if (focused.current) timer = setTimeout(() => { void load(); }, 0);
+      if (focused.current) timer = setTimeout(() => { void load({ background: true }); }, 0);
     });
     return () => { clearTimeout(timer); subscription.unsubscribe(); };
   }, [load]);
-  return { ...results, loading, error, refresh: load, pageSize: PAGE_SIZE, serverMeta };
+  return { ...results, loading, loaded, error, refresh: () => load(), pageSize: PAGE_SIZE, serverMeta };
 }

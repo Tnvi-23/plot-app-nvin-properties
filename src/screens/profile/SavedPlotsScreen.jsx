@@ -20,7 +20,7 @@ import {
 } from "../../services/propertyService";
 import { subscribeToPropertyChanges } from "../../services/propertyRealtimeService";
 import { getDisplayPropertyStatus } from "../../services/propertyStatus";
-import { PropertyListCard } from "../../browse/features/plots/components/PropertyList";
+import { PlotCard } from "../../browse/features/plots/components/PlotCard";
 import { propertyToPlot } from "../../browse/features/plots/propertyAdapter";
 
 const titleFor = (item) =>
@@ -162,15 +162,7 @@ export default function SavedPlotsScreen({ navigation, route }) {
       edges={["top", "bottom", "left", "right"]}
     >
       <ScrollView contentContainerStyle={styles.content}>
-        {showBackButton && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <AppText style={styles.back}>‹ Back</AppText>
-          </Pressable>
-        )}
+        
         <View style={styles.titleHeader}>
           <Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel="Back">
               <MaterialCommunityIcons name='keyboard-backspace' size={32} color= {colorsV1.primaryColor}/>
@@ -189,7 +181,7 @@ export default function SavedPlotsScreen({ navigation, route }) {
           items.map((item) => {
             const plot = propertyToPlot(item, { allowMissingCoordinates: true });
             if (!plot) return null;
-            return <PropertyListCard
+            return <PlotCard
               key={`${item.source_table || "properties"}:${item.id}`}
               plot={plot}
               onPress={() => navigation.navigate("PropertyDetails", {

@@ -8,14 +8,29 @@ import SavedPlotsScreen from "../screens/profile/SavedPlotsScreen";
 import PropertyWorkspace from "./PropertyWorkspace";
 import colorsV1 from "../theme/colors.v1";
 import typographyV1 from "../theme/typography.v1";
+import GuestAccessScreen from './GuestAccessScreen';
+import { supabase } from '../lib/supabase';
+import { useEffect, useState } from 'react';
 const Tab = createBottomTabNavigator();
+function RestrictedTab({ navigation, kind, children }) {
+  const [session, setSession] = useState(undefined);
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => active && setSession(data.session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => active && setSession(next));
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+  return session ? children : <GuestAccessScreen navigation={navigation} kind={kind} />;
+}
 export default function MainTabs() {
   const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       backBehavior="history"
+      detachInactiveScreens={false}
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: colorsV1.backgroundColor },
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colorsV1.primaryColor,
         tabBarInactiveTintColor: colorsV1.textSecondary,
@@ -49,7 +64,7 @@ export default function MainTabs() {
       />
       <Tab.Screen
         name="SavedProperties"
-        component={SavedPlotsScreen}
+        children={({ navigation }) => <RestrictedTab navigation={navigation} kind="saved"><SavedPlotsScreen navigation={navigation} /></RestrictedTab>}
         options={{
           tabBarLabel: "Saved",
           tabBarAccessibilityLabel: "Saved",
@@ -66,7 +81,7 @@ export default function MainTabs() {
       />
       <Tab.Screen
         name="Profile"
-        component={PropertyWorkspace}
+        children={({ navigation }) => <RestrictedTab navigation={navigation} kind="profile"><PropertyWorkspace navigation={navigation} /></RestrictedTab>}
         options={{
           tabBarIcon: ({ color }) => <UserRound size={21} color={color} />,
         }}
