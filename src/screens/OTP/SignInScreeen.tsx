@@ -218,8 +218,8 @@ export default function SignInScreen({ navigation, route }) {
 
       if (!res.success) {
         Alert.alert(
-          'WhatsApp OTP unavailable',
-          res.error || 'We could not send a code right now. Please try again.',
+          'OTP Temporarily Unavailable',
+          res.error || 'We’re unable to send a WhatsApp verification code right now. Please try again after 6 hours.',
         );
         return;
       }
